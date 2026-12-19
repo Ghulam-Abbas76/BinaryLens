@@ -1,0 +1,5 @@
+* text=auto
+*.exe binary
+*.elf binary
+*.pdf binary
+*.png binary

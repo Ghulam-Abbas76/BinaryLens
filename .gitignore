@@ -1,0 +1,21 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Uploaded files are private and may be unsafe
+samples/*
+!samples/.gitkeep
+
+# Local settings and secrets
+.env
+.env.*
+.claude/
+*.log
+
+# Editors and systems
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

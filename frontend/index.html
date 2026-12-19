@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f8fafc">
+    <meta name="description" content="BinaryLens static binary analysis dashboard">
+    <title>BinaryLens | Binary security analysis</title>
+    <link rel="icon" type="image/svg+xml" href="/assets/logo.svg">
+    <link rel="stylesheet" href="/css/icons.css">
+    <link rel="stylesheet" href="/css/dashboard.css">
+    <script type="module" src="/js/dashboard.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <div class="app-shell" id="app-shell">
+      <aside class="sidebar" id="sidebar" aria-label="Main navigation">
+        <a class="brand" href="#overview">
+          <img src="/assets/logo.svg" alt="" width="36" height="36">
+          <span><strong>BinaryLens</strong><small>Binary security analysis</small></span>
+        </a>
+
+        <nav class="navigation" aria-label="Sections">
+          <a class="nav-link active" href="#overview"><span class="icon i-grid" aria-hidden="true"></span><span>Overview</span></a>
+          <a class="nav-link" href="#upload"><span class="icon i-upload" aria-hidden="true"></span><span>Upload sample</span></a>
+          <p class="nav-label">Analysis</p>
+          <a class="nav-link" href="#static-analysis"><span class="icon i-layers" aria-hidden="true"></span><span>Static analysis</span><span class="nav-status" id="nav-static"></span></a>
+          <a class="nav-link" href="#reverse-engineering"><span class="icon i-code" aria-hidden="true"></span><span>Reverse engineering</span><span class="nav-status" id="nav-reverse"></span></a>
+          <a class="nav-link" href="#security-protections"><span class="icon i-shield" aria-hidden="true"></span><span>Security protections</span><span class="nav-status" id="nav-protections"></span></a>
+          <a class="nav-link" href="#vulnerability-intelligence"><span class="icon i-alert" aria-hidden="true"></span><span>Vulnerability findings</span><span class="nav-status" id="nav-intelligence"></span></a>
+          <p class="nav-label">Results</p>
+          <a class="nav-link" href="#report-generation"><span class="icon i-report" aria-hidden="true"></span><span>Security report</span></a>
+        </nav>
+
+        <div class="sidebar-bottom">
+          <section class="sample-card" aria-label="Active sample">
+            <p class="sample-card-label">Active sample</p>
+            <div id="sidebar-sample"><p class="muted">No sample selected</p></div>
+          </section>
+          <div class="backend-state">
+            <span class="connection-dot" id="health-dot"></span>
+            <span id="health-label">Checking API</span>
+          </div>
+        </div>
+      </aside>
+      <div class="sidebar-backdrop" id="sidebar-backdrop"></div>
+
+      <div class="workspace">
+        <header class="topbar">
+          <button class="icon-button nav-toggle" id="nav-toggle" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="Open navigation">
+            <span class="icon i-menu" aria-hidden="true"></span>
+          </button>
+          <strong class="topbar-title" id="topbar-title">Overview</strong>
+          <form class="sample-switcher" id="sample-form">
+            <label for="sample-id">Sample ID</label>
+            <input id="sample-id" name="sample_id" type="text" autocomplete="off" spellcheck="false"
+              placeholder="Paste a sample ID" aria-describedby="sample-help">
+            <button class="button button-quiet button-small" type="submit">Use sample</button>
+            <span class="visually-hidden" id="sample-help">The sample ID is shown after you upload a file.</span>
+          </form>
+        </header>
+
+        <main class="page-wrap" id="main" tabindex="-1">
+          <section class="page-section" id="overview" data-title="Overview">
+            <div class="hero">
+              <div>
+                <h1>Analysis overview</h1>
+                <p id="hero-text">Upload a Windows or Linux program to see what it contains, how it is protected and what needs review.</p>
+                <p class="hero-note"><span class="icon i-shield" aria-hidden="true"></span>BinaryLens reads the file only. It never runs it.</p>
+              </div>
+              <a class="button button-primary" href="#upload"><span class="icon i-upload" aria-hidden="true"></span>Upload sample</a>
+            </div>
+
+            <div class="metric-grid" aria-label="Summary">
+              <article class="metric-card">
+                <div class="metric-top"><h2>Uploaded samples</h2><span class="metric-icon tint-blue"><span class="icon i-file" aria-hidden="true"></span></span></div>
+                <strong class="metric-value" id="metric-total">0</strong>
+                <p class="metric-caption"><span id="metric-pe">0</span> PE · <span id="metric-elf">0</span> ELF in this session</p>
+              </article>
+              <article class="metric-card">
+                <div class="metric-top"><h2>Analysis status</h2><span class="metric-icon tint-cyan"><span class="icon i-activity" aria-hidden="true"></span></span></div>
+                <strong class="metric-value" id="metric-progress">—</strong>
+                <div class="progress-steps" id="metric-steps" aria-hidden="true"></div>
+                <p class="metric-caption" id="metric-progress-caption">Select a sample first</p>
+              </article>
+              <article class="metric-card">
+                <div class="metric-top"><h2>Findings</h2><span class="metric-icon tint-purple"><span class="icon i-alert" aria-hidden="true"></span></span></div>
+                <strong class="metric-value" id="metric-findings">—</strong>
+                <p class="metric-caption" id="metric-findings-caption">Run vulnerability intelligence</p>
+              </article>
+              <article class="metric-card">
+                <div class="metric-top"><h2>Risk level</h2><span class="metric-icon tint-slate"><span class="icon i-gauge" aria-hidden="true"></span></span></div>
+                <strong class="metric-value" id="metric-risk">—</strong>
+                <p class="metric-caption" id="metric-risk-caption">Run vulnerability intelligence</p>
+              </article>
+            </div>
+
+            <div class="overview-grid">
+              <article class="panel">
+                <div class="panel-heading">
+                  <h2>Findings by severity</h2>
+                  <span class="muted" id="severity-total"></span>
+                </div>
+                <div id="overview-severities"></div>
+              </article>
+              <article class="panel">
+                <div class="panel-heading">
+                  <h2>Recent activity</h2>
+                  <span class="muted">This browser session</span>
+                </div>
+                <div id="activity-list"></div>
+              </article>
+            </div>
+          </section>
+
+          <section class="page-section" id="upload" data-title="Upload sample">
+            <div class="module-card">
+              <div class="module-heading">
+                <span class="module-icon tint-blue"><span class="icon i-upload" aria-hidden="true"></span></span>
+                <div>
+                  <p class="module-number">MODULE 1</p>
+                  <h2>Upload sample</h2>
+                  <p class="muted">BinaryLens checks the file type and stores the file with a new ID.</p>
+                </div>
+              </div>
+              <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-describedby="dropzone-help" aria-label="Choose or drop a file to analyze">
+                <input id="file-input" type="file" accept=".exe,.dll,.sys,.elf" hidden>
+                <span class="dropzone-icon"><span class="icon i-upload" aria-hidden="true"></span></span>
+                <strong>Drop a file here, or <span class="text-link">browse</span></strong>
+                <span class="muted" id="dropzone-help">Windows: .exe, .dll, .sys · Linux: .elf · Up to 25 MB</span>
+                <span class="file-selection hidden" id="file-selection"></span>
+              </div>
+              <div class="upload-actions">
+                <div class="progress-wrap hidden" id="upload-progress-wrap">
+                  <div class="progress-label"><span id="upload-progress-label">Uploading…</span><span id="upload-progress-value">0%</span></div>
+                  <progress id="upload-progress" max="100" value="0" aria-label="Upload progress"></progress>
+                </div>
+                <button class="button button-primary" id="upload-button" type="button" disabled>Upload and identify</button>
+              </div>
+              <div class="inline-message hidden" id="upload-message"></div>
+              <div class="upload-result hidden" id="upload-result"></div>
+            </div>
+          </section>
+
+          <section class="page-section" id="static-analysis" data-title="Static analysis">
+            <div class="module-card">
+              <div class="module-heading">
+                <span class="module-icon tint-blue"><span class="icon i-layers" aria-hidden="true"></span></span>
+                <div>
+                  <p class="module-number">MODULE 2</p>
+                  <h2>Static analysis</h2>
+                  <p class="muted">Text, imported functions, sections and entropy found in the file.</p>
+                </div>
+                <button class="button button-secondary run-analysis" data-module="static" type="button"><span class="button-label">Run static analysis</span></button>
+              </div>
+              <div class="analysis-state" id="static-state">Upload or select a sample to begin.</div>
+              <div class="result-panel hidden" id="static-results"></div>
+            </div>
+          </section>
+
+          <section class="page-section" id="reverse-engineering" data-title="Reverse engineering">
+            <div class="module-card">
+              <div class="module-heading">
+                <span class="module-icon tint-purple"><span class="icon i-code" aria-hidden="true"></span></span>
+                <div>
+                  <p class="module-number">MODULE 3</p>
+                  <h2>Reverse engineering</h2>
+                  <p class="muted">Functions, processor instructions and readable pseudocode. Ghidra can take up to two minutes.</p>
+                </div>
+                <button class="button button-secondary run-analysis" data-module="reverse" type="button"><span class="button-label">Run reverse engineering</span></button>
+              </div>
+              <div class="analysis-state" id="reverse-state">Upload or select a sample to begin.</div>
+              <div class="result-panel hidden" id="reverse-results"></div>
+            </div>
+          </section>
+
+          <section class="page-section" id="security-protections" data-title="Security protections">
+            <div class="module-card">
+              <div class="module-heading">
+                <span class="module-icon tint-cyan"><span class="icon i-shield" aria-hidden="true"></span></span>
+                <div>
+                  <p class="module-number">MODULE 4</p>
+                  <h2>Security protections</h2>
+                  <p class="muted">Built-in defenses that make the program harder to attack.</p>
+                </div>
+                <button class="button button-secondary run-analysis" data-module="protections" type="button"><span class="button-label">Check protections</span></button>
+              </div>
+              <div class="analysis-state" id="protections-state">Upload or select a sample to begin.</div>
+              <div class="result-panel hidden" id="protections-results"></div>
+            </div>
+          </section>
+
+          <section class="page-section" id="vulnerability-intelligence" data-title="Vulnerability findings">
+            <div class="module-card">
+              <div class="module-heading">
+                <span class="module-icon tint-purple"><span class="icon i-alert" aria-hidden="true"></span></span>
+                <div>
+                  <p class="module-number">MODULE 5</p>
+                  <h2>Vulnerability intelligence</h2>
+                  <p class="muted">Possible weaknesses, with evidence and advice. A finding is not proof that an attack works.</p>
+                </div>
+                <button class="button button-secondary run-analysis" data-module="intelligence" type="button"><span class="button-label">Find weaknesses</span></button>
+              </div>
+              <div class="analysis-state" id="intelligence-state">Upload or select a sample to begin.</div>
+              <div class="result-panel hidden" id="intelligence-results"></div>
+            </div>
+          </section>
+
+          <section class="page-section" id="report-generation" data-title="Security report">
+            <div class="module-card">
+              <div class="module-heading">
+                <span class="module-icon tint-blue"><span class="icon i-report" aria-hidden="true"></span></span>
+                <div>
+                  <p class="module-number">MODULE 7</p>
+                  <h2>Security assessment report</h2>
+                  <p class="muted">A PDF with the results in plain language and the technical evidence. BinaryLens analyzes the file again to make it.</p>
+                </div>
+                <button class="button button-primary" id="report-button" type="button" disabled>
+                  <span class="icon i-download" aria-hidden="true"></span><span id="report-button-label">Download security report</span>
+                </button>
+              </div>
+              <div class="analysis-state" id="report-state">Upload or select a sample to create its report.</div>
+              <div class="report-progress hidden" id="report-progress">
+                <div class="report-progress-track" aria-hidden="true"><span></span></div>
+                <span class="muted" id="report-progress-time"></span>
+              </div>
+            </div>
+          </section>
+
+          <footer class="footer">
+            <p>Results come from reading the file only. They may need manual review, and they do not prove how the program behaves or that it can be attacked.</p>
+          </footer>
+        </main>
+      </div>
+
+      <div class="toast-region" id="toast-region"></div>
+      <div class="tooltip" id="tooltip" role="tooltip"></div>
+      <div class="visually-hidden" id="announcer" role="status" aria-live="polite"></div>
+    </div>
+  </body>
+</html>
