@@ -242,5 +242,8 @@ export const BinaryLensAPI = Object.freeze({
   analyzeIntelligence(sampleId) {
     return postForSample("vulnerability-intelligence", sampleId);
   },
+  lookupThreat(sampleId) {
+    return postForSample("threat-intelligence", sampleId);
+  },
   downloadReport,
 });

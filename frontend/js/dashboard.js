@@ -4,7 +4,7 @@ import {
   plural, safeText, showToast, skeleton, statusLabel, statusPill, statusTone,
 } from "./ui.js";
 import {
-  SEVERITIES, renderIntelligence, renderProtections, renderReverse, renderStatic, severityChart,
+  SEVERITIES, renderIntelligence, renderProtections, renderReverse, renderStatic, renderThreat, severityChart,
 } from "./views.js";
 
 const SESSION_KEY = "binarylens.session.v2";
@@ -34,8 +34,15 @@ const MODULES = {
     request: (sampleId) => BinaryLensAPI.analyzeIntelligence(sampleId),
     render: (response, container) => renderIntelligence(response, container, isRiskAssessed(response)),
   },
+  // Optional: it needs the internet and a VirusTotal key, so it is not part of the progress count.
+  threat: {
+    label: "Threat intelligence",
+    optional: true,
+    request: (sampleId) => BinaryLensAPI.lookupThreat(sampleId),
+    render: renderThreat,
+  },
 };
-const MODULE_COUNT = Object.keys(MODULES).length;
+const MODULE_COUNT = Object.values(MODULES).filter((module) => !module.optional).length;
 
 const byId = (id) => document.getElementById(id);
 const elements = {
@@ -317,12 +324,12 @@ function renderOverview() {
 
 function renderProgress(sample, selected) {
   const modules = sample?.modules || {};
-  const run = Object.values(modules);
+  const run = Object.entries(modules).filter(([key]) => !MODULES[key]?.optional).map(([, value]) => value);
   elements.metricSteps.replaceChildren();
   for (const [moduleKey, module] of Object.entries(MODULES)) {
     const status = moduleKey === runningModule ? "running" : modules[moduleKey]?.status;
     const tone = status ? statusTone(status) : "none";
-    elements.metricSteps.append(makeElement("span", `step-${tone}`));
+    if (!module.optional) elements.metricSteps.append(makeElement("span", `step-${tone}`));
     const marker = byId(`nav-${moduleKey}`);
     marker.className = `nav-status status-${tone}`;
     const label = status ? `${module.label}: ${statusLabel(status).toLowerCase()}` : "";

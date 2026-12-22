@@ -28,6 +28,7 @@
           <a class="nav-link" href="#reverse-engineering"><span class="icon i-code" aria-hidden="true"></span><span>Reverse engineering</span><span class="nav-status" id="nav-reverse"></span></a>
           <a class="nav-link" href="#security-protections"><span class="icon i-shield" aria-hidden="true"></span><span>Security protections</span><span class="nav-status" id="nav-protections"></span></a>
           <a class="nav-link" href="#vulnerability-intelligence"><span class="icon i-alert" aria-hidden="true"></span><span>Vulnerability findings</span><span class="nav-status" id="nav-intelligence"></span></a>
+          <a class="nav-link" href="#threat-intelligence"><span class="icon i-search" aria-hidden="true"></span><span>Threat intelligence</span><span class="nav-status" id="nav-threat"></span></a>
           <p class="nav-label">Results</p>
           <a class="nav-link" href="#report-generation"><span class="icon i-report" aria-hidden="true"></span><span>Security report</span></a>
         </nav>
@@ -203,6 +204,22 @@
               </div>
               <div class="analysis-state" id="intelligence-state">Upload or select a sample to begin.</div>
               <div class="result-panel hidden" id="intelligence-results"></div>
+            </div>
+          </section>
+
+          <section class="page-section" id="threat-intelligence" data-title="Threat intelligence">
+            <div class="module-card">
+              <div class="module-heading">
+                <span class="module-icon tint-cyan"><span class="icon i-search" aria-hidden="true"></span></span>
+                <div>
+                  <p class="module-number">MODULE 8 · OPTIONAL</p>
+                  <h2>Threat intelligence</h2>
+                  <p class="muted">Asks VirusTotal if security engines know this file. Only its hash is sent. The file is never uploaded.</p>
+                </div>
+                <button class="button button-secondary run-analysis" data-module="threat" type="button"><span class="button-label">Check VirusTotal</span></button>
+              </div>
+              <div class="analysis-state" id="threat-state">Upload or select a sample to begin.</div>
+              <div class="result-panel hidden" id="threat-results"></div>
             </div>
           </section>
 

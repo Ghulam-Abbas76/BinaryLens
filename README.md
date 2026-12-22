@@ -12,6 +12,7 @@ It shows what a file contains, how it is protected, and what a person should rev
 - **Reverse engineering:** disassembly with Capstone; functions and pseudocode with Ghidra (optional).
 - **Security protections:** ASLR, DEP/NX, CFG, PIE, RELRO, stack canaries, and more.
 - **Vulnerability intelligence:** rule-based findings with evidence, confidence, and advice.
+- **Threat intelligence (optional):** looks up the file's hash on VirusTotal to show how security engines rate it. The file is never uploaded.
 - **Dashboard:** search, filters, and a layout that also works on phones.
 - **PDF report:** results in plain language with the technical evidence.
 
@@ -617,6 +618,46 @@ pseudocode, candidates, and evidence. Malformed upstream records are ignored or
 reported safely. One upstream component failure does not prevent available
 results from other components from being correlated.
 
+## Threat intelligence (VirusTotal, optional)
+
+Module 8 asks [VirusTotal](https://www.virustotal.com) whether security engines already know a file.
+It answers the question "is this file known to be malicious?" with the engines' own votes.
+
+**How it works**
+
+1. BinaryLens computes MD5, SHA-1 and SHA-256 on your computer, plus an import hash for Windows files.
+2. It sends **only the SHA-256 hash** to VirusTotal. The file is never uploaded, because
+   anything uploaded to VirusTotal can be seen by security companies.
+3. It shows how many engines flagged the file, which engines, VirusTotal's threat label,
+   and a link to the full VirusTotal page.
+
+**Set up (free key)**
+
+1. Create a free VirusTotal account and copy your API key from your profile.
+2. Set it as an environment variable, then start BinaryLens in the same window:
+
+```powershell
+$env:VIRUSTOTAL_API_KEY = "paste-your-key-here"
+python -m uvicorn app.main:app --port 8001
+```
+
+Without a key, the module still shows the local hashes and a link, and every other module works as before.
+The key is read from the environment only. It is never saved, logged or sent to the browser.
+Do not put it in a file that you commit.
+
+**How to read the result**
+
+| Result | Meaning |
+|---|---|
+| Flagged by security engines | At least one engine calls the file malicious. One to three detections are often false alarms, so check which engines. |
+| Called suspicious | Engines see suspicious behaviour but none call it malicious. |
+| No detections | No engine flagged it. This does **not** prove the file is safe. |
+| Not known to VirusTotal | The hash has never been seen. New, rare and private files are often unknown. This does **not** prove the file is safe. |
+| No result | No key, no internet, a rejected key, or the free limit was reached (4 lookups a minute, 500 a day). |
+
+The endpoint is `POST /samples/{sample_id}/threat-intelligence`. Results are cached for 10 minutes.
+Tests use a fake VirusTotal, so they need no key and no internet.
+
 ## Dashboard
 
 The vanilla HTML/CSS/JavaScript dashboard lives in `frontend/` and is served
@@ -733,7 +774,10 @@ pytest
 - `app/api/routes/reverse_engineering.py` — exposes the UUID-only Module 3 endpoint.
 - `app/api/routes/security_protections.py` — exposes the UUID-only Module 4 endpoint.
 - `app/api/routes/vulnerability_intelligence.py` — exposes the UUID-only Module 5 endpoint.
+- `app/api/routes/threat_intelligence.py` — exposes the UUID-only Module 8 endpoint.
 - `app/api/routes/reports.py` — returns an in-memory PDF for a stored sample UUID.
+- `app/threat_intelligence/` — local hashing (`hashing.py`), the VirusTotal hash lookup (`virustotal.py`),
+  the manager, and the response models.
 - `frontend/index.html` — dashboard layout and navigation.
 - `frontend/css/dashboard.css` — responsive light-theme presentation.
 - `frontend/css/icons.css` — interface icons, drawn as CSS masks.

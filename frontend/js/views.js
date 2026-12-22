@@ -724,3 +724,75 @@ export function severityChart(counts) {
   root.append(figure, legend);
   return root;
 }
+
+// --- Module 8 -------------------------------------------------------------------
+
+const VERDICTS = {
+  detected: ["bad", "Flagged by security engines"],
+  suspicious: ["warn", "Called suspicious"],
+  no_detections: ["info", "No detections"],
+  unknown: ["info", "Not known to VirusTotal"],
+  unavailable: ["warn", "No result"],
+};
+const VT_LINK_PREFIX = "https://www.virustotal.com/gui/file/";
+
+// Only the hash result is shown. "No detections" and "unknown" are never styled as safe.
+export function renderThreat(response, container) {
+  const [tone, title] = Object.hasOwn(VERDICTS, response.verdict) ? VERDICTS[response.verdict] : VERDICTS.unavailable;
+  container.append(callout([safeText(response.summary, "No summary was returned.")], { tone, title }));
+
+  const stats = isRecord(response.stats) ? response.stats : null;
+  if (stats) {
+    container.append(factGrid([
+      ["Malicious", formatNumber(stats.malicious)],
+      ["Suspicious", formatNumber(stats.suspicious)],
+      ["Harmless", formatNumber(stats.harmless)],
+      ["Undetected", formatNumber(stats.undetected)],
+      ["Engines counted", formatNumber(response.engines_total)],
+    ]));
+    container.append(factGrid([
+      ["File type", response.file_type],
+      ["Common name", response.meaningful_name],
+      ["Threat label", response.threat_label, { tip: "A name suggested by VirusTotal. It is a label, not proof." }],
+      ["First seen", response.first_submission],
+      ["Last scanned", response.last_analysis],
+      ["Times submitted", response.times_submitted === null ? null : formatNumber(response.times_submitted)],
+    ]));
+  }
+
+  const flagged = records(response.flagged_engines, 25);
+  if (flagged.length) {
+    container.append(dataTable({
+      caption: "Engines that flagged this file",
+      columns: [
+        { label: "Engine", value: (item) => item.engine },
+        { label: "Verdict", value: (item) => humanize(item.category) },
+        { label: "Result", value: (item) => item.result || "No name given", kind: "mono" },
+      ],
+      records: flagged,
+      noun: "engine",
+      emptyMessage: "No engines flagged this file.",
+    }));
+  }
+
+  const notes = safeArray(response.notes).slice(0, 6).map((note) => safeText(note));
+  if (notes.length) container.append(callout(notes, { tone: "info" }));
+
+  const hashes = record(response.hashes);
+  container.append(factGrid([
+    ["MD5", hashes.md5, { mono: true, copy: true, wide: true }],
+    ["SHA-1", hashes.sha1, { mono: true, copy: true, wide: true }],
+    ["SHA-256", hashes.sha256, { mono: true, copy: true, wide: true }],
+    ["Import hash", hashes.imphash, { mono: true, copy: true, wide: true, tip: "A fingerprint of the functions a Windows program imports. Similar programs often share it." }],
+  ]));
+
+  if (typeof response.permalink === "string" && response.permalink.startsWith(VT_LINK_PREFIX)) {
+    const link = makeElement("a", "button button-secondary", "Open on VirusTotal");
+    link.href = response.permalink;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    container.append(link);
+  }
+  container.append(makeElement("p", "footnote",
+    "BinaryLens sends only the SHA-256 hash to VirusTotal. The file is never uploaded or run. This is a reputation check, not a BinaryLens finding."));
+}

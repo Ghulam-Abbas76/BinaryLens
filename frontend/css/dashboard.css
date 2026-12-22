@@ -744,3 +744,8 @@ progress::-moz-progress-bar { background: var(--blue); border-radius: 4px; }
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+/* Threat intelligence (module 8) */
+#threat-results > * + * { margin-top: 18px; }
+#threat-results > .callout { margin-top: 14px; }
+#threat-results > a.button { display: inline-flex; }
